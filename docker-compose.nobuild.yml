@@ -1,0 +1,27 @@
+# Swing Lab for ZimaOS without "docker build".
+# Requires the project folder at /DATA/AppData/swing-lab (change the volume line otherwise).
+# First start downloads MediaPipe + model (needs internet, ~1 min); later starts skip it.
+name: swing-lab
+services:
+  swing-lab:
+    image: node:22-slim
+    container_name: swing-lab
+    restart: unless-stopped
+    working_dir: /app
+    command: sh -c "node scripts/setup.mjs && node scripts/serve.mjs"
+    volumes:
+      - /DATA/AppData/swing-lab:/app
+    ports:
+      - "5173:5173"
+    environment:
+      HOST: 0.0.0.0
+      PORT: "5173"
+x-casaos:
+  architectures: [amd64, arm64]
+  main: swing-lab
+  title:
+    en_us: Swing Lab
+  category: Utilities
+  port_map: "5173"
+  scheme: http
+  index: /

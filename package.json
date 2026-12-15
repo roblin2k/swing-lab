@@ -1,0 +1,16 @@
+{
+  "name": "swing-lab",
+  "version": "1.0.0",
+  "private": true,
+  "description": "On-device golf swing video measurement with MediaPipe Pose Landmarker",
+  "type": "module",
+  "engines": { "node": ">=18.17" },
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "start": "node scripts/serve.mjs",
+    "test": "node --test tests/unit/*.test.mjs",
+    "fixtures": "node scripts/make-fixtures.mjs",
+    "test:e2e": "node scripts/make-fixtures.mjs && node --test --test-concurrency=1 tests/e2e/*.test.mjs",
+    "test:all": "npm test && npm run test:e2e"
+  }
+}

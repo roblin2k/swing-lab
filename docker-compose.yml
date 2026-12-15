@@ -1,0 +1,24 @@
+# For ZimaOS: App Store -> "+" -> "Install a customized app" -> Import -> paste this file.
+# Build the image first on the ZimaOS machine (see README, "ZimaOS").
+name: swing-lab
+services:
+  swing-lab:
+    image: swing-lab:1.0
+    container_name: swing-lab
+    restart: unless-stopped
+    ports:
+      - "5173:5173"
+    environment:
+      HOST: 0.0.0.0
+      PORT: "5173"
+x-casaos:
+  architectures: [amd64, arm64]
+  main: swing-lab
+  title:
+    en_us: Swing Lab
+  tagline:
+    en_us: Golf swing measurements from your own video, on-device
+  category: Utilities
+  port_map: "5173"
+  scheme: http
+  index: /

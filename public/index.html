@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Swing Lab</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <h1>Swing Lab</h1>
+    <p class="tag">Measure one golf swing from your own video. Everything runs on this device: your clip and body data never leave the browser.</p>
+    <p id="modelStatus" class="status" role="status">Pose model: loading…</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="card" id="film">
+    <h2>1. Film one swing</h2>
+    <fieldset class="view-pick">
+      <legend>Camera view</legend>
+      <label><input type="radio" name="view" value="dtl" checked> Down the line <span class="hint">(start here)</span></label>
+      <label><input type="radio" name="view" value="faceon"> Face-on</label>
+    </fieldset>
+    <div id="guide-dtl" class="guide">
+      <h3>Down the line</h3>
+      <ul>
+        <li>Stand the camera behind you, looking <strong>parallel to the target line through your hands</strong> (not straight behind the ball).</li>
+        <li>Camera <strong>fixed</strong> on a tripod or stable surface, lens at <strong>hand height</strong>, level.</li>
+        <li>Good, even light. Normal (constant) speed: no slow-motion, no speed ramps, no zoom.</li>
+        <li>Your <strong>head, hands and feet</strong> stay in view for the whole swing, and you fill at least a third of the frame height. Nobody else in shot.</li>
+        <li>Film one full swing, a short clip (a few seconds). MP4 or WebM.</li>
+      </ul>
+      <p class="hint">From this view Swing Lab measures torso tilt at takeaway vs near impact, and tempo.</p>
+    </div>
+    <div id="guide-faceon" class="guide" hidden>
+      <h3>Face-on</h3>
+      <ul>
+        <li>Camera directly in front of your chest, <strong>square to the target line</strong>, at hand height, fixed and level.</li>
+        <li>Both feet clearly apart in the picture. Same light, speed and framing rules as down the line.</li>
+      </ul>
+      <label class="target">Where is the target in the picture?
+        <select id="targetSide">
+          <option value="unknown">Not chosen yet</option>
+          <option value="left">Target is to the LEFT of the screen</option>
+          <option value="right">Target is to the RIGHT of the screen</option>
+        </select>
+      </label>
+      <p class="hint">From this view Swing Lab measures sideways hip movement from takeaway to the top, as a % of stance width, and tempo.</p>
+    </div>
+  </section>
+
+  <section class="card" id="load">
+    <h2>2. Open your clip</h2>
+    <label class="file-btn">Choose a video (MP4 or WebM)
+      <input id="fileInput" type="file" accept="video/mp4,video/webm,.mp4,.webm,.m4v">
+    </label>
+    <p id="clipInfo" class="hint"></p>
+    <div id="clipError" class="error" role="alert" hidden></div>
+    <div id="clipWarn" class="warn" hidden></div>
+  </section>
+
+  <section class="card" id="mark" hidden>
+    <h2>3. Replay and mark three moments</h2>
+    <div class="player">
+      <video id="player" playsinline muted preload="auto"></video>
+    </div>
+    <div class="timeline-wrap">
+      <input id="timeline" type="range" min="0" max="1" step="0.001" value="0" aria-label="Timeline">
+      <div id="ticks" class="ticks" aria-hidden="true"></div>
+    </div>
+    <div class="controls">
+      <button id="playBtn" type="button">Play</button>
+      <label>Speed
+        <select id="speed">
+          <option value="1">1×</option>
+          <option value="0.5">½×</option>
+          <option value="0.25">¼×</option>
+        </select>
+      </label>
+      <button type="button" data-step="-0.1">−0.1 s</button>
+      <button type="button" data-step="-1f">◀ 1 frame</button>
+      <button type="button" data-step="1f">1 frame ▶</button>
+      <button type="button" data-step="0.1">+0.1 s</button>
+      <span id="timeReadout" class="readout">0.000 s</span>
+    </div>
+
+    <div class="marks">
+      <div class="mark-row" data-mark="takeaway">
+        <div><strong>Takeaway</strong><span class="hint">last still frame before the club moves</span></div>
+        <span class="mark-time">not set</span><span class="mark-src"></span>
+        <button type="button" class="set">Mark here</button><button type="button" class="go" disabled>Go to</button><button type="button" class="clear" disabled>Clear</button>
+      </div>
+      <div class="mark-row" data-mark="top">
+        <div><strong>Top</strong><span class="hint">where the club changes direction</span></div>
+        <span class="mark-time">not set</span><span class="mark-src"></span>
+        <button type="button" class="set">Mark here</button><button type="button" class="go" disabled>Go to</button><button type="button" class="clear" disabled>Clear</button>
+      </div>
+      <div class="mark-row" data-mark="impact">
+        <div><strong>Impact</strong><span class="hint">closest visible frame to the strike</span></div>
+        <span class="mark-time">not set</span><span class="mark-src"></span>
+        <button type="button" class="set">Mark here</button><button type="button" class="go" disabled>Go to</button><button type="button" class="clear" disabled>Clear</button>
+      </div>
+    </div>
+    <div class="estimate">
+      <button id="estimateTop" type="button" class="secondary">Suggest top (AI estimate)</button>
+      <span id="estimateOut" class="hint">Scans frames between your takeaway and impact marks for the highest hand position. It is only a suggestion until you accept it.</span>
+    </div>
+    <div id="markErrors" class="error" role="alert" hidden></div>
+
+    <div class="live-tempo" id="liveTempo"></div>
+
+    <fieldset class="confirm">
+      <legend>Confirm how this clip was filmed</legend>
+      <label><input type="checkbox" id="confirmSteady"> The camera was fixed (tripod or stable surface) for the whole swing</label>
+      <label><input type="checkbox" id="confirmSpeed"> The clip plays at constant, normal speed (no slow-motion or speed ramp)</label>
+    </fieldset>
+    <button id="analyzeBtn" type="button" class="primary">Analyze marked frames</button>
+    <p id="progress" class="hint" role="status"></p>
+    <div id="analyzeError" class="error" role="alert" hidden></div>
+  </section>
+
+  <section class="card" id="frames" hidden>
+    <h2>4. Check the frames</h2>
+    <p class="hint">Each mark shows the decoded frame with the joints the pose model found, plus the frames about 33 ms either side. Green dots: visibility ≥ 0.60. Amber: lower. If a dot is in the wrong place, re-mark a nearby frame and analyze again.</p>
+    <div id="frameGrid" class="frame-grid"></div>
+  </section>
+
+  <section class="card" id="results" hidden>
+    <h2>5. Measurements</h2>
+    <p class="hint">Measured facts from this clip. Times are video times. Angles and distances are in the 2D picture.</p>
+    <div id="stale" class="warn" hidden>Your marks changed since this analysis. Press “Analyze marked frames” again to update.</div>
+    <div id="checks"></div>
+    <div id="measures"></div>
+    <div class="reference">
+      <h3>Compare with a shot you struck well</h3>
+      <label>Your well-struck tempo <input id="refTempo" type="number" min="0.5" max="10" step="0.01" placeholder="e.g. 3.00">:1</label>
+      <button id="saveRef" type="button" class="secondary">Save current tempo as my well-struck reference</button>
+      <p class="hint">Stored only in this browser (localStorage): just the number, never the video.</p>
+    </div>
+    <div id="history"></div>
+  </section>
+
+  <section class="card" id="tip" hidden>
+    <h2>6. One thing to try</h2>
+    <div id="tipBody"></div>
+  </section>
+
+  <section class="card" id="sources">
+    <h2>Sources</h2>
+    <p class="hint">Coaching ideas come from these sources. Measurements come only from your clip.</p>
+    <div id="sourceList"></div>
+  </section>
+</main>
+<footer class="wrap foot">Swing Lab measures what one 2D camera can show. It does not measure clubface, club path, ball flight, speed, 3D rotation, force or pressure, and it is not medical advice.</footer>
+</body>
+</html>
